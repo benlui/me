@@ -1122,13 +1122,15 @@
           showLoadError(`Could not load image images/${questionId}.png.`);
         });
 
-        const targetScript = document.createElement("script");
-        targetScript.src = `./targets/${questionId}.js`;
-        targetScript.onload = initWithLoadedTargets;
-        targetScript.onerror = () => {
-          showLoadError(`Could not load targets/${questionId}.js.`);
-        };
-        document.body.appendChild(targetScript);
+        const scriptPaths = `./js/${questionId}.js`;
+        function tryLoadTargetsScript() {
+          const targetScript = document.createElement("script");
+          targetScript.src = scriptPaths;
+          targetScript.onload = initWithLoadedTargets;
+          targetScript.onerror = () => tryLoadTargetsScript();
+          document.body.appendChild(targetScript);
+        }
+        tryLoadTargetsScript(0);
       }
 
       // Wire events

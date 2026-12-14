@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <noscript>
+    <meta http-equiv="refresh" content="0; url=./index-template.html?q=q1004" />
+  </noscript>
+  <title>Loading Question q1004...</title>
+  <script>
+    const inputParams = new URLSearchParams(window.location.search);
+    const nextParams = new URLSearchParams({ q: "q1004" });
+    const hint = inputParams.get("hint");
+    if (hint !== null && hint.trim() !== "") {
+      nextParams.set("hint", hint.trim());
+    }
+    const targetUrl = `./index-template.html?${nextParams.toString()}`;
+    window.location.replace(targetUrl);
+  </script>
+</head>
+
+<body>
+  <p>Loading <a id="redirectLink" href="./index-template.html?q=q1004">q1004</a>...</p>
+  <script>
+    document.getElementById("redirectLink").href = targetUrl;
+  </script>
+</body>
+
+</html>
