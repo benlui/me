@@ -1,0 +1,87 @@
+// Target definitions in native 1024x571 image coordinates
+const TARGETS = [
+    {
+        id: "mouse",
+        num: 1,
+        title: "Wired Computer Mouse",
+        clue: "A mouse hitching a ride in the night sky",
+        cx: 496,
+        cy: 222,
+        rx: 33,
+        ry: 33,
+        hitRx: 42,
+        hitRy: 42,
+        angle: 0,
+        badgeOffset: { x: 0, y: -44 }
+    },
+    {
+        id: "headphones",
+        num: 2,
+        title: "Over-Ear Headphones",
+        clue: "Music gear worn by a flying helper",
+        cx: 315,
+        cy: 128,
+        rx: 31,
+        ry: 31,
+        hitRx: 40,
+        hitRy: 40,
+        angle: 0,
+        badgeOffset: { x: 0, y: -42 }
+    },
+    {
+        id: "keyboard",
+        num: 3,
+        title: "Brick QWERTY Keyboard",
+        clue: "Letters hidden in the red-brick facade",
+        cx: 412,
+        cy: 462,
+        rx: 162,
+        ry: 50,
+        hitRx: 170,
+        hitRy: 58,
+        angle: 14,
+        badgeOffset: { x: -130, y: -56 }
+    },
+    /*{
+      id: "numpad",
+      num: 4,
+      title: "Brick Numpad & Arrows",
+      clue: "Snow-topped key cluster on the right wall",
+      cx: 654,
+      cy: 516,
+      rx: 62,
+      ry: 46,
+      hitRx: 70,
+      hitRy: 54,
+      angle: 14,
+      badgeOffset: { x: 0, y: -58 }
+    },
+    {
+      id: "icicles",
+      num: 5,
+      title: "Frozen Antler Icicles",
+      clue: "Sharp icicles hanging from golden antlers",
+      cx: 516,
+      cy: 62,
+      rx: 34,
+      ry: 34,
+      hitRx: 42,
+      hitRy: 42,
+      angle: 0,
+      badgeOffset: { x: 44, y: -18 }
+    },
+    {
+      id: "rednose",
+      num: 6,
+      title: "Lead Reindeer's Red Nose",
+      clue: "Brightest glowing beacon leading the team",
+      cx: 638,
+      cy: 108,
+      rx: 23,
+      ry: 23,
+      hitRx: 32,
+      hitRy: 32,
+      angle: 0,
+      badgeOffset: { x: 34, y: -22 }
+    }*/
+];
