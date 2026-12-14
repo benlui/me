@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Wish You a ITS'Mas &amp; Find</title>
   <style>
     :root {
@@ -28,6 +28,7 @@
 
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       color: var(--text-main);
       background:
@@ -309,7 +310,9 @@
     /* Game Stage */
     .stage-wrapper {
       position: relative;
-      width: 100%;
+      width: min(100%, calc(var(--stage-max-h, 74dvh) * var(--stage-ratio, 1.793345)));
+      max-width: 100%;
+      margin-inline: auto;
       aspect-ratio: 1024 / 571;
       border-radius: 18px;
       overflow: hidden;
@@ -323,7 +326,7 @@
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: fill;
       transition: filter 0.4s ease, transform 0.4s ease;
       pointer-events: none;
     }
@@ -492,6 +495,9 @@
       transition: opacity 0.2s ease, transform 0.2s ease;
       z-index: 4;
       white-space: nowrap;
+      max-width: calc(100% - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .toast.show {
@@ -628,6 +634,151 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 8px;
+      }
+
+      .app {
+        gap: 8px;
+      }
+
+      .hud {
+        padding: 9px 12px;
+        gap: 8px;
+        border-radius: 12px;
+      }
+
+      .brand h1 {
+        font-size: 1.02rem;
+      }
+
+      .brand p {
+        font-size: 0.75rem;
+      }
+
+      .hud-controls {
+        gap: 8px;
+      }
+
+      .stat-pill {
+        padding: 5px 10px;
+        gap: 6px;
+        border-radius: 10px;
+        font-size: 0.78rem;
+      }
+
+      .stat-label {
+        font-size: 0.68rem;
+      }
+
+      .stat-value {
+        font-size: 0.9rem;
+      }
+
+      .stat-value.timer-value {
+        min-width: 56px;
+      }
+
+      .targets-grid {
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+        gap: 6px;
+      }
+
+      .target-card {
+        padding: 6px 8px;
+        gap: 7px;
+        border-radius: 10px;
+      }
+
+      .target-num {
+        width: 19px;
+        height: 19px;
+        font-size: 0.7rem;
+      }
+
+      .target-title {
+        font-size: 0.76rem;
+      }
+
+      .target-clue {
+        font-size: 0.68rem;
+      }
+
+      .win-banner {
+        padding: 8px 12px;
+        gap: 8px;
+      }
+
+      .win-banner-text {
+        font-size: 0.84rem;
+      }
+
+      .stage-wrapper {
+        border-radius: 12px;
+      }
+
+      .toast {
+        bottom: 10px;
+        padding: 6px 12px;
+        font-size: 0.78rem;
+      }
+    }
+
+    @media (max-width: 640px),
+    (max-height: 540px) {
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        overflow-y: auto;
+        padding: 14px;
+      }
+
+      .modal-card {
+        padding: 20px 18px;
+        max-height: calc(100dvh - 28px);
+        overflow-y: auto;
+      }
+
+      .modal-card h2 {
+        font-size: 1.3rem;
+      }
+
+      .modal-card p {
+        font-size: 0.85rem;
+        margin-bottom: 14px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      body {
+        padding: 6px 10px;
+      }
+
+      .app {
+        gap: 6px;
+      }
+
+      .hud {
+        padding: 6px 12px;
+        gap: 8px;
+        border-radius: 11px;
+      }
+
+      .brand h1 {
+        font-size: 0.96rem;
+      }
+
+      .brand p {
+        display: none;
+      }
+
+      .stat-pill {
+        padding: 4px 9px;
+      }
+    }
   </style>
 </head>
 
@@ -749,6 +900,7 @@
       let toastTimer = null;
 
       // Elements
+      const appEl = document.querySelector(".app");
       const stageWrapper = document.getElementById("stageWrapper");
       const sceneImg = document.getElementById("sceneImg");
       const stageSvg = document.getElementById("stageSvg");
@@ -814,6 +966,28 @@
         return { x, y };
       }
 
+      function fitStageToViewport() {
+        const bodyStyle = getComputedStyle(document.body);
+        const padTop = parseFloat(bodyStyle.paddingTop) || 0;
+        const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
+        const appStyle = getComputedStyle(appEl);
+        const gap = parseFloat(appStyle.rowGap || appStyle.gap) || 12;
+
+        let otherHeight = padTop + padBottom;
+        let visibleSiblings = 0;
+        for (const child of appEl.children) {
+          if (child === stageWrapper) continue;
+          if (getComputedStyle(child).display === "none") continue;
+          otherHeight += child.getBoundingClientRect().height;
+          visibleSiblings++;
+        }
+        otherHeight += visibleSiblings * gap;
+
+        const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const availH = Math.max(180, Math.floor(viewportH - otherHeight - 4));
+        stageWrapper.style.setProperty("--stage-max-h", `${availH}px`);
+      }
+
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add("show");
@@ -842,6 +1016,7 @@
           `;
           targetsGrid.appendChild(card);
         }
+        fitStageToViewport();
       }
 
       function drawTargetCircle(target) {
@@ -978,6 +1153,7 @@
         startOverlay.classList.add("hidden");
         winOverlay.classList.add("hidden");
         winBanner.classList.remove("visible");
+        fitStageToViewport();
 
         startTimeMs = performance.now();
         rafId = requestAnimationFrame(tickTimer);
@@ -1098,6 +1274,7 @@
           stageSvg.setAttribute("viewBox", `0 0 ${stageWidth} ${stageHeight}`);
           stageWrapper.style.aspectRatio = `${stageWidth} / ${stageHeight}`;
         }
+        stageWrapper.style.setProperty("--stage-ratio", String(stageWidth / stageHeight));
 
         document.querySelectorAll(".target-total").forEach((el) => {
           el.textContent = String(targets.length);
@@ -1105,6 +1282,7 @@
         updateHud();
         renderTargetsChecklist();
         showBestPreview();
+        fitStageToViewport();
         startBtn.disabled = false;
         startBtn.textContent = "Start Game";
       }
@@ -1142,12 +1320,20 @@
       inspectBtn.addEventListener("click", () => {
         winOverlay.classList.add("hidden");
         winBanner.classList.add("visible");
+        fitStageToViewport();
       });
+
+      window.addEventListener("resize", fitStageToViewport);
+      window.addEventListener("orientationchange", () => setTimeout(fitStageToViewport, 80));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", fitStageToViewport);
+      }
 
       // Init
       if (!showHint) {
         targetsGrid.style.display = "none";
       }
+      fitStageToViewport();
       initSnow();
       loadQuestionAssets();
     })();
