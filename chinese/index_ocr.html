@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>香港粵語自學默書朗讀播放器</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #fbf8f3;
+            color: #292524;
+        }
+
+        /* 默書隱藏模式模糊效果 */
+        .dictation-blur {
+            filter: blur(7px);
+            user-select: none;
+            -webkit-user-select: none;
+            transition: filter 0.25s ease;
+        }
+
+        .dictation-clear {
+            filter: blur(0px);
+            transition: filter 0.25s ease;
+        }
+
+        /* 自訂滑桿樣式 */
+        input[type="range"] {
+            accent-color: #d97706;
+        }
+
+        /* 正在朗讀句子的柔和脈衝 */
+        @keyframes softPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.25);
+            }
+
+            50% {
+                box-shadow: 0 0 0 6px rgba(217, 119, 6, 0);
+            }
+        }
+
+        .active-segment-pulse {
+            animation: softPulse 2s infinite;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-amber-900">
+
+    <!-- 頂部標題列 -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-amber-100 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <!-- 喇叭圖示 -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-stone-800 leading-tight">香港粵語自學默書朗讀播放器 (Ver 1.1-ocr)
+                    </h1>
+                    <p id="lessonSubtitle" class="text-xs sm:text-sm text-stone-500"></p>
+                </div>
+            </div>
+
+            <!-- 隱藏／顯示課文快速切換按鈕 -->
+            <button id="toggleHideBtn" type="button"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm border cursor-pointer bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 active:scale-95">
+                <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <span id="toggleHideText">顯示課文（核對答案）</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:px-6 space-y-6">
+
+        <!-- 裝置語音提示橫幅（若未偵測到 zh-HK 語音時顯示） -->
+        <div id="voiceWarning"
+            class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 text-rose-800 text-sm flex items-start gap-3 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none"
+                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div>
+                <p class="font-bold mb-1">未偵測到香港粵語（zh-HK）語音包</p>
+                <p class="text-rose-700 leading-relaxed">你的裝置或瀏覽器目前未安裝粵語語音。建議使用 iPhone/iPad（Safari）、Mac、或已安裝「中文（香港）」語音包的
+                    Windows Edge／Chrome 瀏覽器，以獲得最準確的粵語發音。</p>
+            </div>
+        </div>
+
+        <!-- 播放器主控台卡片 -->
+        <section class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-6 space-y-5">
+
+            <!-- 狀態列與進度條 -->
+            <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="statusBadge"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-600">
+                            <span id="statusDot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+                            <span id="statusText">準備就緒</span>
+                        </span>
+                        <span id="repeatBadge"
+                            class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                            第 1 / 1 次
+                        </span>
+                        <span id="countdownBadge"
+                            class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
+                            停頓寫字中：10 秒
+                        </span>
+                        <button id="skipPauseBtn" type="button"
+                            class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition active:scale-95 cursor-pointer shadow-xs">
+                            跳過停頓／下一句 →
+                        </button>
+                    </div>
+                    <div class="text-stone-500 font-medium text-xs sm:text-sm">
+                        進度：<span id="progressCount" class="text-stone-800 font-bold">0 / 0</span>
+                    </div>
+                </div>
+
+                <!-- 進度條 -->
+                <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
+                    <div id="progressBar"
+                        class="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full transition-all duration-300"
+                        style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 主要播放控制按鈕 -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
+                <button id="prevBtn" type="button" title="上一句"
+                    class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium text-sm transition active:scale-95 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                    </svg>
+                    <span>上一句</span>
+                </button>
+
+                <button id="playPauseBtn" type="button"
+                    class="flex items-center gap-2 px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-base shadow-md shadow-amber-500/20 transition active:scale-95 cursor-pointer min-w-[140px] justify-center">
+                    <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="currentColor"
+                        viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                    <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="currentColor"
+                        viewBox="0 0 24 24">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                    </svg>
+                    <span id="playPauseText">開始朗讀</span>
+                </button>
+
+                <button id="replayBtn" type="button" title="重讀本句"
+                    class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-medium text-sm transition active:scale-95 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>重讀本句</span>
+                </button>
+
+                <button id="nextBtn" type="button" title="下一句"
+                    class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium text-sm transition active:scale-95 cursor-pointer">
+                    <span>下一句</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                    </svg>
+                </button>
+
+                <button id="stopBtn" type="button" title="停止並重置"
+                    class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-medium text-sm transition active:scale-95 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                    <span>停止</span>
+                </button>
+            </div>
+
+            <!-- 默書參數設定區 -->
+            <div class="pt-4 border-t border-stone-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 課文選擇與自訂上傳 -->
+                <div class="md:col-span-2 space-y-1.5">
+                    <label for="lessonSelect"
+                        class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">選擇默書課文</label>
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <select id="lessonSelect"
+                            class="flex-1 min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        </select>
+                        <input id="fileUploadInput" type="file"
+                            accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            class="hidden">
+                        <button id="uploadLessonBtn" type="button" title="上傳 .txt 或 .docx 課文"
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                            <span>上傳課文 (.txt / .docx)</span>
+                        </button>
+                        <input id="ocrImageInput" type="file" accept="image/*" capture="environment" class="hidden">
+                        <button id="ocrPhotoBtn" type="button" title="選擇相片或使用手機相機拍照並識別文字 (OCR)"
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-100 hover:bg-teal-200 text-teal-900 text-xs font-semibold transition active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span>相片識別 (OCR)</span>
+                        </button>
+                        <button id="liveCameraBtn" type="button" title="開啟即時相機拍照識別文字"
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs font-semibold transition active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>即時相機</span>
+                        </button>
+                    </div>
+                    <!-- OCR 進度顯示 -->
+                    <div id="ocrProgressBox"
+                        class="hidden space-y-1.5 bg-teal-50/70 border border-teal-100 rounded-xl p-3">
+                        <div class="flex justify-between items-center text-xs font-medium text-teal-800">
+                            <span id="ocrProgressText">正在準備 OCR 引擎...</span>
+                            <span id="ocrProgressPct">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-teal-100 rounded-full overflow-hidden">
+                            <div id="ocrProgressBar" class="h-full bg-teal-500 rounded-full transition-all duration-200"
+                                style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <!-- 即時相機預覽區 -->
+                    <div id="cameraPanel" class="hidden space-y-3 bg-stone-900 rounded-2xl p-3 text-white">
+                        <video id="cameraVideo" autoplay playsinline muted
+                            class="w-full max-h-72 object-contain rounded-xl bg-black"></video>
+                        <canvas id="cameraCanvas" class="hidden"></canvas>
+                        <div class="flex items-center justify-end gap-2">
+                            <button id="closeCameraBtn" type="button"
+                                class="px-3.5 py-2 rounded-xl bg-stone-700 hover:bg-stone-600 text-xs font-semibold transition cursor-pointer">
+                                取消
+                            </button>
+                            <button id="capturePhotoBtn" type="button"
+                                class="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold transition active:scale-95 cursor-pointer">
+                                拍照並識別文字
+                            </button>
+                        </div>
+                    </div>
+                    <p id="uploadStatus" class="hidden text-xs"></p>
+                </div>
+
+                <!-- 語音選擇與試聽 -->
+                <div class="space-y-1.5">
+                    <label for="voiceSelect"
+                        class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">香港粵語語音</label>
+                    <div class="flex items-center gap-2">
+                        <select id="voiceSelect"
+                            class="flex-1 min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <option value="">載入語音清單中...</option>
+                        </select>
+                        <button id="testVoiceBtn" type="button" title="試聽目前選擇的語音"
+                            class="shrink-0 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition active:scale-95 cursor-pointer">
+                            試聽
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 切分模式 -->
+                <div class="space-y-1.5">
+                    <label for="splitModeSelect"
+                        class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">分段切分方式</label>
+                    <select id="splitModeSelect"
+                        class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <option value="short" selected>按短句（逗號／分號／句號，適合默書）</option>
+                        <option value="sentence">按完整句子（句號）</option>
+                    </select>
+                </div>
+
+                <!-- 語速滑桿 -->
+                <div class="space-y-1.5 bg-stone-50/70 p-3 rounded-2xl border border-stone-100">
+                    <div class="flex justify-between items-center text-xs font-semibold">
+                        <span class="text-stone-600">朗讀語速</span>
+                        <span id="rateValue" class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">0.50x</span>
+                    </div>
+                    <input id="rateSlider" type="range" min="0.4" max="1.2" step="0.05" value="0.5"
+                        class="w-full cursor-pointer">
+                    <div class="flex justify-between text-[11px] text-stone-400">
+                        <span>0.4x（極慢）</span>
+                        <span>0.5x（預設）</span>
+                        <span>1.2x（較快）</span>
+                    </div>
+                </div>
+
+                <!-- 每句停頓時間滑桿 -->
+                <div class="space-y-1.5 bg-stone-50/70 p-3 rounded-2xl border border-stone-100">
+                    <div class="flex justify-between items-center text-xs font-semibold">
+                        <span class="text-stone-600">每句停頓寫字時間</span>
+                        <span id="pauseValue" class="text-teal-700 bg-teal-100 px-2 py-0.5 rounded-md">10 秒</span>
+                    </div>
+                    <input id="pauseSlider" type="range" min="0" max="20" step="1" value="10"
+                        class="w-full cursor-pointer">
+                    <div class="flex justify-between text-[11px] text-stone-400">
+                        <span>0 秒</span>
+                        <span>10 秒（預設）</span>
+                        <span>20 秒</span>
+                    </div>
+                </div>
+
+                <!-- 每句重複次數 & 讀出標點開關 -->
+                <div
+                    class="md:col-span-2 flex flex-wrap items-center justify-between gap-4 bg-amber-50/50 p-3.5 rounded-2xl border border-amber-100/80">
+                    <!-- 重複次數 -->
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm font-semibold text-stone-700">每句重複：</span>
+                        <div class="inline-flex rounded-xl bg-white p-1 border border-stone-200 shadow-xs">
+                            <button type="button" data-repeat="1"
+                                class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-amber-500 text-white shadow-xs">
+                                讀 1 次
+                            </button>
+                            <button type="button" data-repeat="2"
+                                class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:bg-stone-100">
+                                讀 2 次
+                            </button>
+                            <button type="button" data-repeat="3"
+                                class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:bg-stone-100">
+                                讀 3 次
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 讀出標點開關 -->
+                    <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                        <input id="punctuationToggle" type="checkbox" checked
+                            class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-stone-300 cursor-pointer">
+                        <span class="text-sm font-semibold text-stone-700">讀出標點符號（逗號、句號、分號）</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- 課文互動朗讀區 -->
+        <section class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-8 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                <div>
+                    <h2 class="text-lg font-bold text-stone-800">課文內容</h2>
+                    <p class="text-xs text-stone-500 mt-0.5">目前已隱藏課文作默書之用；默完後可按右上角「顯示課文（核對答案）」，點擊任何一句亦可重讀。</p>
+                </div>
+                <span id="modeIndicator"
+                    class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                    目前：默書模式（已隱藏課文）
+                </span>
+            </div>
+
+            <!-- 課文容器（由 JS 動態渲染，預設隱藏模糊） -->
+            <div id="textContainer" class="space-y-4 text-base sm:text-lg leading-loose text-stone-800 dictation-blur">
+                <!-- 段落與短句將渲染於此 -->
+            </div>
+        </section>
+    </main>
+
+    <!-- 頁尾小提示 -->
+    <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-xs text-stone-400">
+        <p>小六中文自學默書輔助工具・使用瀏覽器內建香港粵語語音合成（Web Speech API）</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="./js/content.js"></script>
+
+    <script>
+        /**
+         * ==========================================
+         * 1. 課文原文資料（由 js/content.js 的 CONTENT 載入）
+         * ==========================================
+         */
+        let LESSON_TITLE = "";
+        let LESSON_PARAGRAPHS = [];
+
+        function getLessonKeys() {
+            return (typeof CONTENT !== 'undefined' && CONTENT) ? Object.keys(CONTENT) : [];
+        }
+
+        function loadLesson(lessonKey) {
+            const keys = getLessonKeys();
+            const targetKey = (lessonKey && CONTENT[lessonKey]) ? lessonKey : keys[0];
+            if (!targetKey) {
+                LESSON_TITLE = "未找到課文資料";
+                LESSON_PARAGRAPHS = [];
+                if (el.lessonSubtitle) el.lessonSubtitle.textContent = "請檢查 js/content.js";
+                return;
+            }
+
+            state.selectedLessonKey = targetKey;
+            const lesson = CONTENT[targetKey];
+            const titleText = lesson.lesson_title || '';
+            LESSON_TITLE = (lesson.isCustom || targetKey === titleText)
+                ? titleText
+                : `${targetKey} ${titleText}`.trim();
+            LESSON_PARAGRAPHS = Array.isArray(lesson.lesson_paragraphs) ? lesson.lesson_paragraphs : [];
+
+            if (el.lessonSubtitle) {
+                el.lessonSubtitle.textContent = lesson.lesson_title_long || LESSON_TITLE;
+            }
+            if (el.lessonSelect) {
+                el.lessonSelect.value = targetKey;
+            }
+        }
+
+        function populateLessonSelect() {
+            if (!el.lessonSelect) return;
+            const keys = getLessonKeys();
+            el.lessonSelect.innerHTML = '';
+
+            if (keys.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = '未有可用課文';
+                el.lessonSelect.appendChild(opt);
+                return;
+            }
+
+            keys.forEach(key => {
+                const item = CONTENT[key];
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = item.lesson_title_long || `${key}《${item.lesson_title || ''}》`;
+                el.lessonSelect.appendChild(opt);
+            });
+        }
+
+        /**
+         * ==========================================
+         * 2. 應用程式狀態管理
+         * ==========================================
+         */
+        const state = {
+            selectedLessonKey: '', // 目前選取的課文鍵值
+            segments: [],          // 切分後的朗讀陣列 [{ id, paragraphIndex, text, isTitle }]
+            currentIndex: 0,       // 目前朗讀到的句子索引
+            currentRepeat: 1,      // 目前句子的第幾次朗讀
+            isPlaying: false,      // 是否正在播放流程中
+            isPaused: false,       // 是否處於暫停狀態
+            isHidden: true,        // 預設隱藏課文（默書模式）
+            splitMode: 'short',    // 'short' (逗號/分號/句號) | 'sentence' (句號)
+            rate: 0.5,             // 預設語速 0.5x
+            pauseSeconds: 10,      // 預設每句停頓 10 秒
+            repeatCount: 1,        // 預設每句讀 1 次 (1, 2 或 3)
+            readPunctuation: true, // 是否讀出標點符號
+            voices: [],            // 可用語音清單
+            selectedVoiceURI: '',  // 目前選取的語音 URI
+            countdownTimer: null,  // 倒數計時器 ID
+            remainingSeconds: 0,   // 剩餘停頓秒數
+            skipPauseCallback: null, // 跳過停頓時的回呼函式
+            currentUtterance: null, // 保存參考避免被瀏覽器 GC 回收
+            cameraStream: null     // 即時相機串流
+        };
+
+        /**
+         * ==========================================
+         * 3. DOM 元素參考
+         * ==========================================
+         */
+        const el = {
+            lessonSubtitle: document.getElementById('lessonSubtitle'),
+            lessonSelect: document.getElementById('lessonSelect'),
+            fileUploadInput: document.getElementById('fileUploadInput'),
+            uploadLessonBtn: document.getElementById('uploadLessonBtn'),
+            uploadStatus: document.getElementById('uploadStatus'),
+            ocrImageInput: document.getElementById('ocrImageInput'),
+            ocrPhotoBtn: document.getElementById('ocrPhotoBtn'),
+            liveCameraBtn: document.getElementById('liveCameraBtn'),
+            ocrProgressBox: document.getElementById('ocrProgressBox'),
+            ocrProgressText: document.getElementById('ocrProgressText'),
+            ocrProgressPct: document.getElementById('ocrProgressPct'),
+            ocrProgressBar: document.getElementById('ocrProgressBar'),
+            cameraPanel: document.getElementById('cameraPanel'),
+            cameraVideo: document.getElementById('cameraVideo'),
+            cameraCanvas: document.getElementById('cameraCanvas'),
+            capturePhotoBtn: document.getElementById('capturePhotoBtn'),
+            closeCameraBtn: document.getElementById('closeCameraBtn'),
+            voiceWarning: document.getElementById('voiceWarning'),
+            voiceSelect: document.getElementById('voiceSelect'),
+            testVoiceBtn: document.getElementById('testVoiceBtn'),
+            splitModeSelect: document.getElementById('splitModeSelect'),
+            rateSlider: document.getElementById('rateSlider'),
+            rateValue: document.getElementById('rateValue'),
+            pauseSlider: document.getElementById('pauseSlider'),
+            pauseValue: document.getElementById('pauseValue'),
+            punctuationToggle: document.getElementById('punctuationToggle'),
+            repeatBtns: document.querySelectorAll('.repeat-opt-btn'),
+            toggleHideBtn: document.getElementById('toggleHideBtn'),
+            toggleHideText: document.getElementById('toggleHideText'),
+            modeIndicator: document.getElementById('modeIndicator'),
+            textContainer: document.getElementById('textContainer'),
+            playPauseBtn: document.getElementById('playPauseBtn'),
+            playIcon: document.getElementById('playIcon'),
+            pauseIcon: document.getElementById('pauseIcon'),
+            playPauseText: document.getElementById('playPauseText'),
+            prevBtn: document.getElementById('prevBtn'),
+            replayBtn: document.getElementById('replayBtn'),
+            nextBtn: document.getElementById('nextBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            statusBadge: document.getElementById('statusBadge'),
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            repeatBadge: document.getElementById('repeatBadge'),
+            countdownBadge: document.getElementById('countdownBadge'),
+            skipPauseBtn: document.getElementById('skipPauseBtn'),
+            progressCount: document.getElementById('progressCount'),
+            progressBar: document.getElementById('progressBar')
+        };
+
+        const synth = window.speechSynthesis;
+
+        /**
+         * ==========================================
+         * 4. 語音偵測與優先排序 (zh-HK)
+         * ==========================================
+         */
+        const PREFERRED_HK_VOICES = ['Sin-Ji', 'Sinji', 'HiuGaai', 'HiuMaan', 'WanLung', 'Tracy', 'Danny', 'Cantonese', 'Hong Kong'];
+
+        function loadVoices() {
+            if (!synth) {
+                el.voiceWarning.classList.remove('hidden');
+                el.voiceSelect.innerHTML = '<option value="">瀏覽器不支援語音合成</option>';
+                return;
+            }
+
+            const allVoices = synth.getVoices();
+            if (!allVoices || allVoices.length === 0) return;
+
+            // 篩選香港粵語語音
+            const hkVoices = allVoices.filter(v => {
+                const lang = (v.lang || '').toLowerCase().replace('_', '-');
+                const name = (v.name || '').toLowerCase();
+                return lang === 'zh-hk' || lang.startsWith('yue') || name.includes('cantonese') || name.includes('hong kong') || name.includes('sin-ji') || name.includes('sinji');
+            });
+
+            // 排序：優先排列常見高質素香港粵語語音
+            hkVoices.sort((a, b) => {
+                const scoreA = PREFERRED_HK_VOICES.findIndex(k => a.name.toLowerCase().includes(k.toLowerCase()));
+                const scoreB = PREFERRED_HK_VOICES.findIndex(k => b.name.toLowerCase().includes(k.toLowerCase()));
+                const rankA = scoreA === -1 ? 999 : scoreA;
+                const rankB = scoreB === -1 ? 999 : scoreB;
+                return rankA - rankB;
+            });
+
+            // 其他中文語音作為後備
+            const otherZhVoices = allVoices.filter(v => {
+                const lang = (v.lang || '').toLowerCase();
+                return lang.startsWith('zh') && !hkVoices.includes(v);
+            });
+
+            el.voiceSelect.innerHTML = '';
+
+            if (hkVoices.length > 0) {
+                el.voiceWarning.classList.add('hidden');
+                state.voices = [...hkVoices, ...otherZhVoices];
+
+                const hkGroup = document.createElement('optgroup');
+                hkGroup.label = '香港粵語語音（推薦）';
+                hkVoices.forEach(v => {
+                    const opt = document.createElement('option');
+                    opt.value = v.voiceURI;
+                    opt.textContent = `${v.name} (${v.lang})`;
+                    hkGroup.appendChild(opt);
+                });
+                el.voiceSelect.appendChild(hkGroup);
+
+                if (otherZhVoices.length > 0) {
+                    const otherGroup = document.createElement('optgroup');
+                    otherGroup.label = '其他中文語音';
+                    otherZhVoices.forEach(v => {
+                        const opt = document.createElement('option');
+                        opt.value = v.voiceURI;
+                        opt.textContent = `${v.name} (${v.lang})`;
+                        otherGroup.appendChild(opt);
+                    });
+                    el.voiceSelect.appendChild(otherGroup);
+                }
+
+                // 預設選取第一個香港粵語語音
+                if (!state.selectedVoiceURI || !state.voices.some(v => v.voiceURI === state.selectedVoiceURI)) {
+                    state.selectedVoiceURI = hkVoices[0].voiceURI;
+                }
+                el.voiceSelect.value = state.selectedVoiceURI;
+            } else {
+                // 未偵測到粵語語音包，顯示提示並列出其他可用中文或系統語音
+                el.voiceWarning.classList.remove('hidden');
+                state.voices = otherZhVoices.length > 0 ? otherZhVoices : allVoices;
+
+                state.voices.forEach(v => {
+                    const opt = document.createElement('option');
+                    opt.value = v.voiceURI;
+                    opt.textContent = `${v.name} (${v.lang})`;
+                    el.voiceSelect.appendChild(opt);
+                });
+
+                if (state.voices.length > 0) {
+                    state.selectedVoiceURI = state.voices[0].voiceURI;
+                    el.voiceSelect.value = state.selectedVoiceURI;
+                }
+            }
+        }
+
+        /**
+         * ==========================================
+         * 5. 課文切分與畫面渲染
+         * ==========================================
+         */
+        function buildSegments() {
+            const segments = [];
+            let idCounter = 0;
+
+            // 第一段固定為標題與作者
+            segments.push({
+                id: idCounter++,
+                paragraphIndex: -1,
+                text: LESSON_TITLE,
+                isTitle: true
+            });
+
+            // 根據切分模式拆解段落
+            const regex = state.splitMode === 'short' ? /([^，。；]+[，。；]?)/g : /([^。]+[。]?)/g;
+
+            LESSON_PARAGRAPHS.forEach((para, pIdx) => {
+                const matches = para.match(regex) || [para];
+                matches.forEach(part => {
+                    const trimmed = part.trim();
+                    if (trimmed.length > 0) {
+                        segments.push({
+                            id: idCounter++,
+                            paragraphIndex: pIdx,
+                            text: trimmed,
+                            isTitle: false
+                        });
+                    }
+                });
+            });
+
+            state.segments = segments;
+            if (state.currentIndex >= state.segments.length) {
+                state.currentIndex = 0;
+            }
+        }
+
+        function renderText() {
+            el.textContainer.innerHTML = '';
+
+            // 標題區塊
+            const titleSeg = state.segments[0];
+            if (titleSeg) {
+                const titleWrapper = document.createElement('div');
+                titleWrapper.className = 'pb-2 text-center';
+                const titleSpan = createSegmentElement(titleSeg, 'inline-block text-xl sm:text-2xl font-bold px-3 py-1.5 rounded-xl cursor-pointer transition-all hover:bg-amber-50');
+                titleWrapper.appendChild(titleSpan);
+                el.textContainer.appendChild(titleWrapper);
+            }
+
+            // 內文段落
+            LESSON_PARAGRAPHS.forEach((_, pIdx) => {
+                const pEl = document.createElement('p');
+                pEl.className = 'indent-8 text-justify tracking-wide';
+
+                const paraSegments = state.segments.filter(s => s.paragraphIndex === pIdx);
+                paraSegments.forEach(seg => {
+                    const span = createSegmentElement(seg, 'inline px-1 py-0.5 rounded-lg cursor-pointer transition-all hover:bg-amber-100/70');
+                    pEl.appendChild(span);
+                });
+
+                el.textContainer.appendChild(pEl);
+            });
+
+            updateHighlightAndProgress();
+        }
+
+        function createSegmentElement(seg, baseClass) {
+            const span = document.createElement('span');
+            span.dataset.index = seg.id;
+            span.textContent = seg.text;
+            span.className = baseClass;
+            span.title = '點擊從這一句開始朗讀';
+            span.addEventListener('click', () => {
+                jumpToSegment(seg.id);
+            });
+            return span;
+        }
+
+        function updateHighlightAndProgress() {
+            const allSpans = el.textContainer.querySelectorAll('span[data-index]');
+            allSpans.forEach(span => {
+                const idx = Number(span.dataset.index);
+                if (idx === state.currentIndex && (state.isPlaying || state.isPaused)) {
+                    span.classList.add('bg-amber-200/90', 'text-amber-950', 'font-semibold', 'active-segment-pulse');
+                    span.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    span.classList.remove('bg-amber-200/90', 'text-amber-950', 'font-semibold', 'active-segment-pulse');
+                }
+            });
+
+            const total = state.segments.length;
+            const currentDisplay = (state.isPlaying || state.isPaused) ? state.currentIndex + 1 : 0;
+            el.progressCount.textContent = `${currentDisplay} / ${total}`;
+            const pct = total > 0 ? Math.round((currentDisplay / total) * 100) : 0;
+            el.progressBar.style.width = `${pct}%`;
+        }
+
+        /**
+         * ==========================================
+         * 6. 朗讀核心邏輯與標點轉換
+         * ==========================================
+         */
+        function formatTextForSpeech(rawText, isTitle) {
+            if (isTitle) {
+                const lesson = (typeof CONTENT !== 'undefined' && CONTENT) ? CONTENT[state.selectedLessonKey] : null;
+                if (lesson && lesson.lesson_title_speech) {
+                    return lesson.lesson_title_speech;
+                }
+                return rawText;
+            }
+            if (!state.readPunctuation) {
+                return rawText;
+            }
+            // 在標點讀音前加上微停頓，讓粵語語音更自然清晰
+            return rawText
+                .replace(/，/g, '，逗號')
+                .replace(/。/g, '，句號')
+                .replace(/；/g, '，分號')
+                .replace(/、/g, '，頓號')
+                .replace(/！/g, '，感嘆號')
+                .replace(/？/g, '，問號')
+                .replace(/……/g, '，省略號')
+                .replace(/：/g, '，冒號')
+                .replace(/「/g, '，開引號')
+                .replace(/」/g, '，珊引號');
+        }
+
+        function clearCountdown() {
+            if (state.countdownTimer) {
+                clearInterval(state.countdownTimer);
+                state.countdownTimer = null;
+            }
+            state.skipPauseCallback = null;
+            el.countdownBadge.classList.add('hidden');
+            el.skipPauseBtn.classList.add('hidden');
+        }
+
+        function testSelectedVoice() {
+            if (!synth) return;
+            clearCountdown();
+            synth.cancel();
+            state.isPlaying = false;
+            state.isPaused = false;
+            updateUIStatus('idle');
+
+            const utterance = new SpeechSynthesisUtterance("你好，依家測試香港粵語默書語音。");
+            state.currentUtterance = utterance;
+            const selectedVoice = state.voices.find(v => v.voiceURI === state.selectedVoiceURI);
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+                utterance.lang = selectedVoice.lang;
+            } else {
+                utterance.lang = 'zh-HK';
+            }
+            utterance.rate = state.rate;
+            utterance.pitch = 1.0;
+            synth.speak(utterance);
+        }
+
+        function speakCurrentSegment() {
+            if (!synth) {
+                updateUIStatus('error');
+                return;
+            }
+
+            if (state.currentIndex >= state.segments.length) {
+                finishDictation();
+                return;
+            }
+
+            clearCountdown();
+            synth.cancel();
+
+            const seg = state.segments[state.currentIndex];
+            const speechText = formatTextForSpeech(seg.text, seg.isTitle);
+
+            try {
+                const utterance = new SpeechSynthesisUtterance(speechText);
+                state.currentUtterance = utterance;
+
+                const selectedVoice = state.voices.find(v => v.voiceURI === state.selectedVoiceURI);
+                if (selectedVoice) {
+                    utterance.voice = selectedVoice;
+                    utterance.lang = selectedVoice.lang;
+                } else {
+                    utterance.lang = 'zh-HK';
+                }
+
+                utterance.rate = state.rate;
+                utterance.pitch = 1.0;
+
+                utterance.onstart = () => {
+                    updateUIStatus('playing');
+                    updateHighlightAndProgress();
+                };
+
+                utterance.onend = () => {
+                    if (!state.isPlaying || state.isPaused) return;
+                    handleSegmentSpoken();
+                };
+
+                utterance.onerror = (event) => {
+                    // 忽略手動切換或停止時觸發的 interrupted / canceled
+                    if (event.error === 'interrupted' || event.error === 'canceled') {
+                        return;
+                    }
+                    console.error('語音合成錯誤:', event.error);
+                    state.isPlaying = false;
+                    state.isPaused = false;
+                    updateUIStatus('error');
+                };
+
+                updateUIStatus('playing');
+                updateHighlightAndProgress();
+                synth.speak(utterance);
+            } catch (err) {
+                console.error('播放語音失敗:', err);
+                state.isPlaying = false;
+                state.isPaused = false;
+                updateUIStatus('error');
+            }
+        }
+
+        function handleSegmentSpoken() {
+            // 若尚未達到每句重複次數，稍作短暫停頓後再讀一次
+            if (state.currentRepeat < state.repeatCount) {
+                state.currentRepeat++;
+                startPauseCountdown(Math.min(state.pauseSeconds, 2), () => {
+                    speakCurrentSegment();
+                }, '準備重讀');
+            } else {
+                // 已完成本句重複次數，進入寫字停頓倒數
+                if (state.currentIndex + 1 >= state.segments.length) {
+                    finishDictation();
+                } else {
+                    startPauseCountdown(state.pauseSeconds, () => {
+                        state.currentIndex++;
+                        state.currentRepeat = 1;
+                        speakCurrentSegment();
+                    }, '停頓寫字中');
+                }
+            }
+        }
+
+        function startPauseCountdown(seconds, onComplete, labelText) {
+            clearCountdown();
+
+            if (seconds <= 0) {
+                onComplete();
+                return;
+            }
+
+            state.remainingSeconds = seconds;
+            state.skipPauseCallback = onComplete;
+            el.countdownBadge.textContent = `${labelText}：${state.remainingSeconds} 秒`;
+            el.countdownBadge.classList.remove('hidden');
+            el.skipPauseBtn.classList.remove('hidden');
+            updateUIStatus('waiting');
+
+            state.countdownTimer = setInterval(() => {
+                if (!state.isPlaying || state.isPaused) {
+                    clearInterval(state.countdownTimer);
+                    state.countdownTimer = null;
+                    return;
+                }
+
+                state.remainingSeconds--;
+                if (state.remainingSeconds > 0) {
+                    el.countdownBadge.textContent = `${labelText}：${state.remainingSeconds} 秒`;
+                } else {
+                    clearCountdown();
+                    onComplete();
+                }
+            }, 1000);
+        }
+
+        function finishDictation() {
+            clearCountdown();
+            if (synth) synth.cancel();
+            state.isPlaying = false;
+            state.isPaused = false;
+            updateUIStatus('finished');
+            updateHighlightAndProgress();
+        }
+
+        /**
+         * ==========================================
+         * 7. 播放控制動作
+         * ==========================================
+         */
+        function playOrPause() {
+            if (state.isPlaying && !state.isPaused) {
+                // 暫停
+                state.isPaused = true;
+                clearCountdown();
+                if (synth) synth.cancel();
+                updateUIStatus('paused');
+            } else if (state.isPaused) {
+                // 繼續（從目前句子重新清晰朗讀，避免從半句開始令同學混亂）
+                state.isPaused = false;
+                state.isPlaying = true;
+                speakCurrentSegment();
+            } else {
+                // 全新開始
+                if (state.currentIndex >= state.segments.length) {
+                    state.currentIndex = 0;
+                }
+                state.currentRepeat = 1;
+                state.isPlaying = true;
+                state.isPaused = false;
+                speakCurrentSegment();
+            }
+        }
+
+        function stopPlayback() {
+            clearCountdown();
+            if (synth) synth.cancel();
+            state.isPlaying = false;
+            state.isPaused = false;
+            state.currentIndex = 0;
+            state.currentRepeat = 1;
+            updateUIStatus('idle');
+            updateHighlightAndProgress();
+        }
+
+        function jumpToSegment(index) {
+            if (index < 0 || index >= state.segments.length) return;
+            clearCountdown();
+            if (synth) synth.cancel();
+            state.currentIndex = index;
+            state.currentRepeat = 1;
+            state.isPlaying = true;
+            state.isPaused = false;
+            speakCurrentSegment();
+        }
+
+        function updateUIStatus(mode) {
+            // 重設按鈕圖示
+            if (mode === 'playing' || mode === 'waiting') {
+                el.playIcon.classList.add('hidden');
+                el.pauseIcon.classList.remove('hidden');
+                el.playPauseText.textContent = '暫停朗讀';
+                el.repeatBadge.textContent = `第 ${state.currentRepeat} / ${state.repeatCount} 次`;
+                el.repeatBadge.classList.remove('hidden');
+            } else if (mode === 'paused') {
+                el.playIcon.classList.remove('hidden');
+                el.pauseIcon.classList.add('hidden');
+                el.playPauseText.textContent = '繼續朗讀';
+            } else {
+                el.playIcon.classList.remove('hidden');
+                el.pauseIcon.classList.add('hidden');
+                el.playPauseText.textContent = '開始朗讀';
+                el.repeatBadge.classList.add('hidden');
+            }
+
+            // 狀態標籤樣式
+            const styles = {
+                idle: { bg: 'bg-stone-100 text-stone-600', dot: 'bg-stone-400', text: '準備就緒' },
+                playing: { bg: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500 animate-pulse', text: '正在朗讀中' },
+                waiting: { bg: 'bg-teal-100 text-teal-800', dot: 'bg-teal-500', text: '停頓寫字' },
+                paused: { bg: 'bg-orange-100 text-orange-800', dot: 'bg-orange-400', text: '已暫停' },
+                finished: { bg: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500', text: '全篇默書朗讀完成！' },
+                error: { bg: 'bg-rose-100 text-rose-800', dot: 'bg-rose-500', text: '語音播放發生錯誤' }
+            };
+
+            const s = styles[mode] || styles.idle;
+            el.statusBadge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${s.bg}`;
+            el.statusDot.className = `w-2 h-2 rounded-full ${s.dot}`;
+            el.statusText.textContent = s.text;
+        }
+
+        /**
+         * ==========================================
+         * 8. 事件監聽綁定與初始化
+         * ==========================================
+         */
+        function bindEvents() {
+            el.playPauseBtn.addEventListener('click', playOrPause);
+            el.stopBtn.addEventListener('click', stopPlayback);
+
+            el.prevBtn.addEventListener('click', () => {
+                const target = Math.max(0, state.currentIndex - 1);
+                jumpToSegment(target);
+            });
+
+            el.replayBtn.addEventListener('click', () => {
+                jumpToSegment(state.currentIndex);
+            });
+
+            el.nextBtn.addEventListener('click', () => {
+                const target = Math.min(state.segments.length - 1, state.currentIndex + 1);
+                jumpToSegment(target);
+            });
+
+            // 語音選擇與試聽
+            el.voiceSelect.addEventListener('change', (e) => {
+                state.selectedVoiceURI = e.target.value;
+                if (state.isPlaying && !state.isPaused) {
+                    speakCurrentSegment();
+                }
+            });
+
+            el.testVoiceBtn.addEventListener('click', testSelectedVoice);
+
+            // 跳過停頓按鈕
+            el.skipPauseBtn.addEventListener('click', () => {
+                if (state.skipPauseCallback) {
+                    const cb = state.skipPauseCallback;
+                    clearCountdown();
+                    cb();
+                }
+            });
+
+            // 課文選擇
+            if (el.lessonSelect) {
+                el.lessonSelect.addEventListener('change', (e) => {
+                    stopPlayback();
+                    loadLesson(e.target.value);
+                    buildSegments();
+                    renderText();
+                });
+            }
+
+            // 上傳自訂課文 (.txt / .docx)
+            if (el.uploadLessonBtn && el.fileUploadInput) {
+                el.uploadLessonBtn.addEventListener('click', () => {
+                    el.fileUploadInput.click();
+                });
+
+                el.fileUploadInput.addEventListener('change', async (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (file) {
+                        await handleLessonFileUpload(file);
+                    }
+                    el.fileUploadInput.value = '';
+                });
+            }
+
+            // 相片識別 (OCR)
+            if (el.ocrPhotoBtn && el.ocrImageInput) {
+                el.ocrPhotoBtn.addEventListener('click', () => {
+                    el.ocrImageInput.click();
+                });
+
+                el.ocrImageInput.addEventListener('change', async (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (file) {
+                        const title = (file.name || '').replace(/\.[^.]+$/, '').trim() || '相片識別課文';
+                        await runOcrOnImage(file, title);
+                    }
+                    el.ocrImageInput.value = '';
+                });
+            }
+
+            // 即時相機拍照識別
+            if (el.liveCameraBtn) {
+                el.liveCameraBtn.addEventListener('click', openLiveCamera);
+            }
+            if (el.closeCameraBtn) {
+                el.closeCameraBtn.addEventListener('click', closeLiveCamera);
+            }
+            if (el.capturePhotoBtn) {
+                el.capturePhotoBtn.addEventListener('click', captureFromCamera);
+            }
+
+            // 切分模式
+            el.splitModeSelect.addEventListener('change', (e) => {
+                state.splitMode = e.target.value;
+                stopPlayback();
+                buildSegments();
+                renderText();
+            });
+
+            // 語速滑桿
+            el.rateSlider.addEventListener('input', (e) => {
+                state.rate = parseFloat(e.target.value);
+                el.rateValue.textContent = `${state.rate.toFixed(2)}x`;
+            });
+
+            // 停頓時間滑桿
+            el.pauseSlider.addEventListener('input', (e) => {
+                state.pauseSeconds = parseInt(e.target.value, 10);
+                el.pauseValue.textContent = `${state.pauseSeconds} 秒`;
+            });
+
+            // 每句重複次數按鈕
+            el.repeatBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.repeatCount = parseInt(btn.dataset.repeat, 10);
+                    el.repeatBtns.forEach(b => {
+                        if (b === btn) {
+                            b.className = 'repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-amber-500 text-white shadow-xs';
+                        } else {
+                            b.className = 'repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:bg-stone-100';
+                        }
+                    });
+                    if (state.isPlaying) {
+                        el.repeatBadge.textContent = `第 ${Math.min(state.currentRepeat, state.repeatCount)} / ${state.repeatCount} 次`;
+                    }
+                });
+            });
+
+            // 讀出標點符號開關
+            el.punctuationToggle.addEventListener('change', (e) => {
+                state.readPunctuation = e.target.checked;
+            });
+
+            // 隱藏／顯示課文（默書模式）
+            el.toggleHideBtn.addEventListener('click', () => {
+                state.isHidden = !state.isHidden;
+                if (state.isHidden) {
+                    el.textContainer.classList.remove('dictation-clear');
+                    el.textContainer.classList.add('dictation-blur');
+                    el.toggleHideText.textContent = '顯示課文（核對答案）';
+                    el.toggleHideBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm border cursor-pointer bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 active:scale-95';
+                    el.modeIndicator.textContent = '目前：默書模式（已隱藏課文）';
+                    el.modeIndicator.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+                } else {
+                    el.textContainer.classList.remove('dictation-blur');
+                    el.textContainer.classList.add('dictation-clear');
+                    el.toggleHideText.textContent = '隱藏課文（默書模式）';
+                    el.toggleHideBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm border cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100 active:scale-95';
+                    el.modeIndicator.textContent = '目前：顯示課文（核對模式）';
+                    el.modeIndicator.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+                }
+            });
+
+            // 離開頁面時停止語音與相機
+            window.addEventListener('beforeunload', () => {
+                clearCountdown();
+                closeLiveCamera();
+                if (synth) synth.cancel();
+            });
+        }
+
+        function showUploadStatus(message, isError = false) {
+            if (!el.uploadStatus) return;
+            el.uploadStatus.textContent = message;
+            el.uploadStatus.className = isError
+                ? 'text-xs font-medium text-rose-600'
+                : 'text-xs font-medium text-emerald-700';
+        }
+
+        function parseLessonParagraphs(rawText) {
+            return String(rawText || '')
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n')
+                .split(/\n+/)
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+        }
+
+        function getUniqueLessonKey(baseTitle) {
+            if (typeof CONTENT === 'undefined' || !CONTENT) return baseTitle;
+            if (!CONTENT[baseTitle]) return baseTitle;
+            let counter = 2;
+            while (CONTENT[`${baseTitle} (${counter})`]) {
+                counter++;
+            }
+            return `${baseTitle} (${counter})`;
+        }
+
+        function loadCustomLesson(lessonTitle, paragraphs, sourceLabel = '自訂上傳') {
+            const key = getUniqueLessonKey(lessonTitle);
+            CONTENT[key] = {
+                lesson_title: lessonTitle,
+                lesson_title_long: `${lessonTitle}（${sourceLabel}）`,
+                lesson_paragraphs: paragraphs,
+                isCustom: true
+            };
+
+            stopPlayback();
+            populateLessonSelect();
+            loadLesson(key);
+            buildSegments();
+            renderText();
+            showUploadStatus(`已載入「${lessonTitle}」（共 ${paragraphs.length} 段）。`, false);
+        }
+
+        async function handleLessonFileUpload(file) {
+            const fileName = file.name || '';
+            const extMatch = fileName.match(/\.(txt|docx)$/i);
+            if (!extMatch) {
+                showUploadStatus('只支援上傳 .txt 或 .docx 檔案。', true);
+                return;
+            }
+
+            const ext = extMatch[1].toLowerCase();
+            const lessonTitle = fileName.replace(/\.(txt|docx)$/i, '').trim() || '自訂課文';
+
+            try {
+                let rawText = '';
+                if (ext === 'txt') {
+                    rawText = await file.text();
+                } else {
+                    if (typeof mammoth === 'undefined') {
+                        showUploadStatus('未能載入 DOCX 解析元件，請檢查網絡連線或改用 .txt 檔案。', true);
+                        return;
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({ arrayBuffer });
+                    rawText = result.value || '';
+                }
+
+                const paragraphs = parseLessonParagraphs(rawText);
+                if (paragraphs.length === 0) {
+                    showUploadStatus('檔案內容為空，無法建立課文段落。', true);
+                    return;
+                }
+
+                loadCustomLesson(lessonTitle, paragraphs, '自訂上傳');
+            } catch (err) {
+                console.error('讀取檔案失敗:', err);
+                showUploadStatus('讀取檔案失敗，請確認檔案格式正確且未損毀。', true);
+            }
+        }
+
+        function cleanOcrText(rawText) {
+            return String(rawText || '')
+                .replace(/([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g, '$1$2')
+                .replace(/([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g, '$1$2');
+        }
+
+        function setOcrProgress(visible, text = '', pct = 0) {
+            if (!el.ocrProgressBox) return;
+            if (!visible) {
+                el.ocrProgressBox.classList.add('hidden');
+                return;
+            }
+            el.ocrProgressBox.classList.remove('hidden');
+            const clamped = Math.max(0, Math.min(100, Math.round(pct * 100)));
+            el.ocrProgressText.textContent = text;
+            el.ocrProgressPct.textContent = `${clamped}%`;
+            el.ocrProgressBar.style.width = `${clamped}%`;
+        }
+
+        async function runOcrOnImage(imageSource, lessonTitle) {
+            if (typeof Tesseract === 'undefined') {
+                showUploadStatus('未能載入 Tesseract.js OCR 元件，請檢查網絡連線。', true);
+                return;
+            }
+
+            const statusLabels = {
+                'loading tesseract core': '載入 OCR 核心中...',
+                'initializing tesseract': '初始化 OCR 引擎中...',
+                'loading language traineddata': '下載繁體中文語言包（首次需時較長）...',
+                'initializing api': '準備識別文字...',
+                'recognizing text': '正在識別相片文字...'
+            };
+
+            try {
+                setOcrProgress(true, '正在準備 OCR 引擎...', 0);
+                const result = await Tesseract.recognize(imageSource, 'chi_tra', {
+                    logger: (m) => {
+                        if (m && m.status) {
+                            const label = statusLabels[m.status] || m.status;
+                            const pct = typeof m.progress === 'number' ? m.progress : 0;
+                            setOcrProgress(true, label, pct);
+                        }
+                    }
+                });
+
+                const cleanedText = cleanOcrText(result && result.data ? result.data.text : '');
+                const paragraphs = parseLessonParagraphs(cleanedText);
+                setOcrProgress(false);
+
+                if (paragraphs.length === 0) {
+                    showUploadStatus('未能從相片識別出文字，請確保光線充足及文字清晰。', true);
+                    return;
+                }
+
+                loadCustomLesson(lessonTitle, paragraphs, '相片 OCR 識別');
+            } catch (err) {
+                console.error('OCR 識別失敗:', err);
+                setOcrProgress(false);
+                showUploadStatus('相片文字識別失敗，請重試。', true);
+            }
+        }
+
+        async function openLiveCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showUploadStatus('此瀏覽器或環境不支援即時相機（需使用 HTTPS 或 localhost），請改用「相片識別 (OCR)」。', true);
+                return;
+            }
+
+            try {
+                closeLiveCamera();
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                state.cameraStream = stream;
+                el.cameraVideo.srcObject = stream;
+                el.cameraPanel.classList.remove('hidden');
+            } catch (err) {
+                console.error('開啟相機失敗:', err);
+                showUploadStatus('無法開啟相機，請確認已允許相機權限，或改用「相片識別 (OCR)」。', true);
+            }
+        }
+
+        function closeLiveCamera() {
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach(track => track.stop());
+                state.cameraStream = null;
+            }
+            if (el.cameraVideo) {
+                el.cameraVideo.srcObject = null;
+            }
+            if (el.cameraPanel) {
+                el.cameraPanel.classList.add('hidden');
+            }
+        }
+
+        async function captureFromCamera() {
+            if (!el.cameraVideo || !el.cameraCanvas || !el.cameraVideo.videoWidth) {
+                showUploadStatus('相機畫面尚未就緒，請稍候再試。', true);
+                return;
+            }
+
+            const canvas = el.cameraCanvas;
+            canvas.width = el.cameraVideo.videoWidth;
+            canvas.height = el.cameraVideo.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(el.cameraVideo, 0, 0, canvas.width, canvas.height);
+
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const lessonTitle = `拍照課文 ${hh}:${mm}`;
+
+            closeLiveCamera();
+            await runOcrOnImage(canvas, lessonTitle);
+        }
+
+        // 初始化應用程式
+        window.addEventListener('DOMContentLoaded', () => {
+            populateLessonSelect();
+            loadLesson();
+            buildSegments();
+            renderText();
+            bindEvents();
+            loadVoices();
+
+            if (synth && typeof synth.onvoiceschanged !== 'undefined') {
+                synth.onvoiceschanged = loadVoices;
+            }
+        });
+    </script>
+</body>
+
+</html>
