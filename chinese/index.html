@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-HK">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>香港粵語自學默書朗讀播放器｜第十三課 第一次背奶奶</title>
+    <title>香港粵語自學默書朗讀播放器</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans TC & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+        rel="stylesheet">
     <style>
         body {
             font-family: 'Noto Sans TC', 'Inter', system-ui, -apple-system, sans-serif;
@@ -24,6 +27,7 @@
             -webkit-user-select: none;
             transition: filter 0.25s ease;
         }
+
         .dictation-clear {
             filter: blur(0px);
             transition: filter 0.25s ease;
@@ -36,38 +40,52 @@
 
         /* 正在朗讀句子的柔和脈衝 */
         @keyframes softPulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.25); }
-            50% { box-shadow: 0 0 0 6px rgba(217, 119, 6, 0); }
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.25);
+            }
+
+            50% {
+                box-shadow: 0 0 0 6px rgba(217, 119, 6, 0);
+            }
         }
+
         .active-segment-pulse {
             animation: softPulse 2s infinite;
         }
     </style>
 </head>
+
 <body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-amber-900">
 
     <!-- 頂部標題列 -->
     <header class="bg-white/90 backdrop-blur-md border-b border-amber-100 sticky top-0 z-30 shadow-sm">
         <div class="max-w-4xl mx-auto px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                <div
+                    class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
                     <!-- 喇叭圖示 -->
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
                     </svg>
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold text-stone-800 leading-tight">香港粵語自學默書朗讀播放器</h1>
-                    <p class="text-xs sm:text-sm text-stone-500">小六中文・第十三課《第一次背奶奶》（謝武彰）</p>
+                    <p id="lessonSubtitle" class="text-xs sm:text-sm text-stone-500"></p>
                 </div>
             </div>
 
             <!-- 隱藏／顯示課文快速切換按鈕 -->
             <button id="toggleHideBtn" type="button"
                 class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm border cursor-pointer bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 active:scale-95">
-                <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                 </svg>
                 <span id="toggleHideText">顯示課文（核對答案）</span>
             </button>
@@ -77,13 +95,17 @@
     <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:px-6 space-y-6">
 
         <!-- 裝置語音提示橫幅（若未偵測到 zh-HK 語音時顯示） -->
-        <div id="voiceWarning" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 text-rose-800 text-sm flex items-start gap-3 shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        <div id="voiceWarning"
+            class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 text-rose-800 text-sm flex items-start gap-3 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none"
+                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             <div>
                 <p class="font-bold mb-1">未偵測到香港粵語（zh-HK）語音包</p>
-                <p class="text-rose-700 leading-relaxed">你的裝置或瀏覽器目前未安裝粵語語音。建議使用 iPhone/iPad（Safari）、Mac、或已安裝「中文（香港）」語音包的 Windows Edge／Chrome 瀏覽器，以獲得最準確的粵語發音。</p>
+                <p class="text-rose-700 leading-relaxed">你的裝置或瀏覽器目前未安裝粵語語音。建議使用 iPhone/iPad（Safari）、Mac、或已安裝「中文（香港）」語音包的
+                    Windows Edge／Chrome 瀏覽器，以獲得最準確的粵語發音。</p>
             </div>
         </div>
 
@@ -94,14 +116,17 @@
             <div class="space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-600">
+                        <span id="statusBadge"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-600">
                             <span id="statusDot" class="w-2 h-2 rounded-full bg-stone-400"></span>
                             <span id="statusText">準備就緒</span>
                         </span>
-                        <span id="repeatBadge" class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                        <span id="repeatBadge"
+                            class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
                             第 1 / 1 次
                         </span>
-                        <span id="countdownBadge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
+                        <span id="countdownBadge"
+                            class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
                             停頓寫字中：10 秒
                         </span>
                         <button id="skipPauseBtn" type="button"
@@ -116,7 +141,9 @@
 
                 <!-- 進度條 -->
                 <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
-                    <div id="progressBar" class="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    <div id="progressBar"
+                        class="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full transition-all duration-300"
+                        style="width: 0%"></div>
                 </div>
             </div>
 
@@ -124,7 +151,8 @@
             <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
                 <button id="prevBtn" type="button" title="上一句"
                     class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium text-sm transition active:scale-95 cursor-pointer">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
                     </svg>
                     <span>上一句</span>
@@ -132,19 +160,23 @@
 
                 <button id="playPauseBtn" type="button"
                     class="flex items-center gap-2 px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-base shadow-md shadow-amber-500/20 transition active:scale-95 cursor-pointer min-w-[140px] justify-center">
-                    <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z"/>
+                    <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="currentColor"
+                        viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
                     </svg>
-                    <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                    <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="currentColor"
+                        viewBox="0 0 24 24">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
                     </svg>
                     <span id="playPauseText">開始朗讀</span>
                 </button>
 
                 <button id="replayBtn" type="button" title="重讀本句"
                     class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-medium text-sm transition active:scale-95 cursor-pointer">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
                     <span>重讀本句</span>
                 </button>
@@ -152,7 +184,8 @@
                 <button id="nextBtn" type="button" title="下一句"
                     class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium text-sm transition active:scale-95 cursor-pointer">
                     <span>下一句</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
                     </svg>
                 </button>
@@ -160,7 +193,7 @@
                 <button id="stopBtn" type="button" title="停止並重置"
                     class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-medium text-sm transition active:scale-95 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                        <rect x="6" y="6" width="12" height="12" rx="2"/>
+                        <rect x="6" y="6" width="12" height="12" rx="2" />
                     </svg>
                     <span>停止</span>
                 </button>
@@ -168,11 +201,22 @@
 
             <!-- 默書參數設定區 -->
             <div class="pt-4 border-t border-stone-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 課文選擇 -->
+                <div class="md:col-span-2 space-y-1.5">
+                    <label for="lessonSelect"
+                        class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">選擇默書課文</label>
+                    <select id="lessonSelect"
+                        class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </select>
+                </div>
+
                 <!-- 語音選擇與試聽 -->
                 <div class="space-y-1.5">
-                    <label for="voiceSelect" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">香港粵語語音</label>
+                    <label for="voiceSelect"
+                        class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">香港粵語語音</label>
                     <div class="flex items-center gap-2">
-                        <select id="voiceSelect" class="flex-1 min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <select id="voiceSelect"
+                            class="flex-1 min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
                             <option value="">載入語音清單中...</option>
                         </select>
                         <button id="testVoiceBtn" type="button" title="試聽目前選擇的語音"
@@ -184,8 +228,10 @@
 
                 <!-- 切分模式 -->
                 <div class="space-y-1.5">
-                    <label for="splitModeSelect" class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">分段切分方式</label>
-                    <select id="splitModeSelect" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <label for="splitModeSelect"
+                        class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">分段切分方式</label>
+                    <select id="splitModeSelect"
+                        class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
                         <option value="short" selected>按短句（逗號／分號／句號，適合默書）</option>
                         <option value="sentence">按完整句子（句號）</option>
                     </select>
@@ -197,7 +243,8 @@
                         <span class="text-stone-600">朗讀語速</span>
                         <span id="rateValue" class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">0.50x</span>
                     </div>
-                    <input id="rateSlider" type="range" min="0.4" max="1.2" step="0.05" value="0.5" class="w-full cursor-pointer">
+                    <input id="rateSlider" type="range" min="0.4" max="1.2" step="0.05" value="0.5"
+                        class="w-full cursor-pointer">
                     <div class="flex justify-between text-[11px] text-stone-400">
                         <span>0.4x（極慢）</span>
                         <span>0.5x（預設）</span>
@@ -211,7 +258,8 @@
                         <span class="text-stone-600">每句停頓寫字時間</span>
                         <span id="pauseValue" class="text-teal-700 bg-teal-100 px-2 py-0.5 rounded-md">10 秒</span>
                     </div>
-                    <input id="pauseSlider" type="range" min="0" max="20" step="1" value="10" class="w-full cursor-pointer">
+                    <input id="pauseSlider" type="range" min="0" max="20" step="1" value="10"
+                        class="w-full cursor-pointer">
                     <div class="flex justify-between text-[11px] text-stone-400">
                         <span>0 秒</span>
                         <span>10 秒（預設）</span>
@@ -220,18 +268,22 @@
                 </div>
 
                 <!-- 每句重複次數 & 讀出標點開關 -->
-                <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-4 bg-amber-50/50 p-3.5 rounded-2xl border border-amber-100/80">
+                <div
+                    class="md:col-span-2 flex flex-wrap items-center justify-between gap-4 bg-amber-50/50 p-3.5 rounded-2xl border border-amber-100/80">
                     <!-- 重複次數 -->
                     <div class="flex items-center gap-3">
                         <span class="text-sm font-semibold text-stone-700">每句重複：</span>
                         <div class="inline-flex rounded-xl bg-white p-1 border border-stone-200 shadow-xs">
-                            <button type="button" data-repeat="1" class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-amber-500 text-white shadow-xs">
+                            <button type="button" data-repeat="1"
+                                class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-amber-500 text-white shadow-xs">
                                 讀 1 次
                             </button>
-                            <button type="button" data-repeat="2" class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:bg-stone-100">
+                            <button type="button" data-repeat="2"
+                                class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:bg-stone-100">
                                 讀 2 次
                             </button>
-                            <button type="button" data-repeat="3" class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:bg-stone-100">
+                            <button type="button" data-repeat="3"
+                                class="repeat-opt-btn px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-stone-600 hover:bg-stone-100">
                                 讀 3 次
                             </button>
                         </div>
@@ -239,7 +291,8 @@
 
                     <!-- 讀出標點開關 -->
                     <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                        <input id="punctuationToggle" type="checkbox" checked class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-stone-300 cursor-pointer">
+                        <input id="punctuationToggle" type="checkbox" checked
+                            class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-stone-300 cursor-pointer">
                         <span class="text-sm font-semibold text-stone-700">讀出標點符號（逗號、句號、分號）</span>
                     </label>
                 </div>
@@ -253,7 +306,8 @@
                     <h2 class="text-lg font-bold text-stone-800">課文內容</h2>
                     <p class="text-xs text-stone-500 mt-0.5">目前已隱藏課文作默書之用；默完後可按右上角「顯示課文（核對答案）」，點擊任何一句亦可重讀。</p>
                 </div>
-                <span id="modeIndicator" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                <span id="modeIndicator"
+                    class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                     目前：默書模式（已隱藏課文）
                 </span>
             </div>
@@ -270,29 +324,65 @@
         <p>小六中文自學默書輔助工具・使用瀏覽器內建香港粵語語音合成（Web Speech API）</p>
     </footer>
 
+    <script src="./js/content.js"></script>
+
     <script>
         /**
          * ==========================================
-         * 1. 課文原文資料（保留原文用字：着、牀、枴杖、儘量）
+         * 1. 課文原文資料（由 js/content.js 的 CONTENT 載入）
          * ==========================================
          */
-        const LESSON_TITLE = "第十三課 第一次背奶奶 謝武彰";
-        const LESSON_PARAGRAPHS = [
-            "奶奶今年九十五歲了，腰桿挺直，眼力和聽力都很正常，很愛乾淨，常常笑咪咪的，是一個很可愛可親的老人。",
-            "然而，歲月畢竟不饒人。奶奶漸漸不能久坐，為了防止她摔跤，爸爸買了一根四腳枴杖送給她。雖然，奶奶沒有甚麼病痛；然而，奶奶是真的老了。這個結果是誰也改變不了的，是誰都必須接受的。",
-            "這幾天，奶奶忽然不能走路了，全家都十分緊張，趕快到醫療器材行買輪椅。而奶奶卻對我們說，她並不要緊。我們還是不放心，趕快把她送到醫院急診。",
-            "近中午的時候，爸爸從醫院打電話回來，說醫生表示一切都很正常，奶奶的情形，只是一般老人常有的現象，不必大驚小怪。我掛好電話，才真正地放下心來。我把爸爸的話轉告了媽媽，她才忙着準備一家人的午餐。",
-            "十二點過後，奶奶從醫院回來了。爸爸推着輪椅來到樓梯口，他扶起奶奶，我背着她上樓，奶奶一手勾着我的脖子，一手抓住我的肩膀。我雖然有些難受，還是儘量把身體向前傾，讓她儘可能靠近我。我小心翼翼，一步一步走上二樓。",
-            "這是我第一次背奶奶，她輕輕的，骨頭硬硬的，在我背上緊緊地抓着我，生怕會掉下去。",
-            "小時候，奶奶一定背過我，我一定也在她背上，緊緊地抓着她，是怕自己會掉下去吧。",
-            "我安慰她別緊張，儘量把身體向前傾，一步一步走上二樓。",
-            "上了二樓，我小心地把她放在牀上，她對我笑一笑。媽媽幫她擦過臉，喝過人參茶和果汁，奶奶很快就睡着了。我常常到她的房門口，看到穿着灰衫黑褲的奶奶，有規律地呼吸着，才放下心來。",
-            "這是我第一次背奶奶，希望不是最後一次。",
-            "從前，我還小，奶奶背我。",
-            "現在，她老了，我來背她。",
-            "三個星期以後，奶奶過世了，享年九十五歲。",
-            "這次背奶奶，是第一次，竟也是最後一次。"
-        ];
+        let LESSON_TITLE = "";
+        let LESSON_PARAGRAPHS = [];
+
+        function getLessonKeys() {
+            return (typeof CONTENT !== 'undefined' && CONTENT) ? Object.keys(CONTENT) : [];
+        }
+
+        function loadLesson(lessonKey) {
+            const keys = getLessonKeys();
+            const targetKey = (lessonKey && CONTENT[lessonKey]) ? lessonKey : keys[0];
+            if (!targetKey) {
+                LESSON_TITLE = "未找到課文資料";
+                LESSON_PARAGRAPHS = [];
+                if (el.lessonSubtitle) el.lessonSubtitle.textContent = "請檢查 js/content.js";
+                return;
+            }
+
+            state.selectedLessonKey = targetKey;
+            const lesson = CONTENT[targetKey];
+            LESSON_TITLE = `${targetKey} ${lesson.lesson_title || ''}`.trim();
+            LESSON_PARAGRAPHS = Array.isArray(lesson.lesson_paragraphs) ? lesson.lesson_paragraphs : [];
+
+            if (el.lessonSubtitle) {
+                el.lessonSubtitle.textContent = lesson.lesson_title_long || LESSON_TITLE;
+            }
+            if (el.lessonSelect) {
+                el.lessonSelect.value = targetKey;
+            }
+        }
+
+        function populateLessonSelect() {
+            if (!el.lessonSelect) return;
+            const keys = getLessonKeys();
+            el.lessonSelect.innerHTML = '';
+
+            if (keys.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = '未有可用課文';
+                el.lessonSelect.appendChild(opt);
+                return;
+            }
+
+            keys.forEach(key => {
+                const item = CONTENT[key];
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = item.lesson_title_long || `${key}《${item.lesson_title || ''}》`;
+                el.lessonSelect.appendChild(opt);
+            });
+        }
 
         /**
          * ==========================================
@@ -300,6 +390,7 @@
          * ==========================================
          */
         const state = {
+            selectedLessonKey: '', // 目前選取的課文鍵值
             segments: [],          // 切分後的朗讀陣列 [{ id, paragraphIndex, text, isTitle }]
             currentIndex: 0,       // 目前朗讀到的句子索引
             currentRepeat: 1,      // 目前句子的第幾次朗讀
@@ -325,6 +416,8 @@
          * ==========================================
          */
         const el = {
+            lessonSubtitle: document.getElementById('lessonSubtitle'),
+            lessonSelect: document.getElementById('lessonSelect'),
             voiceWarning: document.getElementById('voiceWarning'),
             voiceSelect: document.getElementById('voiceSelect'),
             testVoiceBtn: document.getElementById('testVoiceBtn'),
@@ -559,7 +652,11 @@
          */
         function formatTextForSpeech(rawText, isTitle) {
             if (isTitle) {
-                return "第十三課，第一次背奶奶，作者，謝武彰。";
+                const lesson = (typeof CONTENT !== 'undefined' && CONTENT) ? CONTENT[state.selectedLessonKey] : null;
+                if (lesson && lesson.lesson_title_speech) {
+                    return lesson.lesson_title_speech;
+                }
+                return rawText;
             }
             if (!state.readPunctuation) {
                 return rawText;
@@ -568,7 +665,14 @@
             return rawText
                 .replace(/，/g, '，逗號')
                 .replace(/。/g, '，句號')
-                .replace(/；/g, '，分號');
+                .replace(/；/g, '，分號')
+                .replace(/、/g, '，頓號')
+                .replace(/！/g, '，感嘆號')
+                .replace(/？/g, '，問號')
+                .replace(/……/g, '，省略號')
+                .replace(/：/g, '，冒號')
+                .replace(/「/g, '，開引號')
+                .replace(/」/g, '，珊引號');
         }
 
         function clearCountdown() {
@@ -801,12 +905,12 @@
 
             // 狀態標籤樣式
             const styles = {
-                idle:     { bg: 'bg-stone-100 text-stone-600', dot: 'bg-stone-400', text: '準備就緒' },
-                playing:  { bg: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500 animate-pulse', text: '正在朗讀中' },
-                waiting:  { bg: 'bg-teal-100 text-teal-800', dot: 'bg-teal-500', text: '停頓寫字' },
-                paused:   { bg: 'bg-orange-100 text-orange-800', dot: 'bg-orange-400', text: '已暫停' },
+                idle: { bg: 'bg-stone-100 text-stone-600', dot: 'bg-stone-400', text: '準備就緒' },
+                playing: { bg: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500 animate-pulse', text: '正在朗讀中' },
+                waiting: { bg: 'bg-teal-100 text-teal-800', dot: 'bg-teal-500', text: '停頓寫字' },
+                paused: { bg: 'bg-orange-100 text-orange-800', dot: 'bg-orange-400', text: '已暫停' },
                 finished: { bg: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500', text: '全篇默書朗讀完成！' },
-                error:    { bg: 'bg-rose-100 text-rose-800', dot: 'bg-rose-500', text: '語音播放發生錯誤' }
+                error: { bg: 'bg-rose-100 text-rose-800', dot: 'bg-rose-500', text: '語音播放發生錯誤' }
             };
 
             const s = styles[mode] || styles.idle;
@@ -856,6 +960,16 @@
                     cb();
                 }
             });
+
+            // 課文選擇
+            if (el.lessonSelect) {
+                el.lessonSelect.addEventListener('change', (e) => {
+                    stopPlayback();
+                    loadLesson(e.target.value);
+                    buildSegments();
+                    renderText();
+                });
+            }
 
             // 切分模式
             el.splitModeSelect.addEventListener('change', (e) => {
@@ -928,6 +1042,8 @@
 
         // 初始化應用程式
         window.addEventListener('DOMContentLoaded', () => {
+            populateLessonSelect();
+            loadLesson();
             buildSegments();
             renderText();
             bindEvents();
@@ -939,4 +1055,5 @@
         });
     </script>
 </body>
+
 </html>
