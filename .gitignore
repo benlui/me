@@ -135,3 +135,5 @@ _jobs/
 
 # custom (apps)
 apps/polyustaff/
+
+*.bak/
