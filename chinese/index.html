@@ -221,6 +221,32 @@
                             </svg>
                             <span>上傳課文 (.txt / .docx)</span>
                         </button>
+                        <button id="pasteTextToggleBtn" type="button" title="直接貼上文字建立默書課文"
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs font-semibold transition active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            <span>貼上文字</span>
+                        </button>
+                    </div>
+                    <!-- 貼上文字輸入區 -->
+                    <div id="pastePanel" class="hidden space-y-2.5 bg-stone-50 border border-stone-200 rounded-2xl p-3.5">
+                        <input id="pasteTitleInput" type="text" placeholder="課文標題（選填，預設為「自訂貼上課文」）"
+                            class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <textarea id="pasteTextarea" rows="5" placeholder="在此貼上或輸入默書課文內容，每行將自動視為一個段落..."
+                            class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400 leading-relaxed"></textarea>
+                        <div class="flex items-center justify-end gap-2">
+                            <button id="cancelPasteBtn" type="button"
+                                class="px-3.5 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-semibold transition cursor-pointer">
+                                取消
+                            </button>
+                            <button id="applyPasteBtn" type="button"
+                                class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition active:scale-95 cursor-pointer">
+                                載入課文
+                            </button>
+                        </div>
                     </div>
                     <p id="uploadStatus" class="hidden text-xs"></p>
                 </div>
@@ -439,6 +465,12 @@
             lessonSelect: document.getElementById('lessonSelect'),
             fileUploadInput: document.getElementById('fileUploadInput'),
             uploadLessonBtn: document.getElementById('uploadLessonBtn'),
+            pasteTextToggleBtn: document.getElementById('pasteTextToggleBtn'),
+            pastePanel: document.getElementById('pastePanel'),
+            pasteTitleInput: document.getElementById('pasteTitleInput'),
+            pasteTextarea: document.getElementById('pasteTextarea'),
+            cancelPasteBtn: document.getElementById('cancelPasteBtn'),
+            applyPasteBtn: document.getElementById('applyPasteBtn'),
             uploadStatus: document.getElementById('uploadStatus'),
             voiceWarning: document.getElementById('voiceWarning'),
             voiceSelect: document.getElementById('voiceSelect'),
@@ -1008,6 +1040,24 @@
                 });
             }
 
+            // 貼上文字建立課文
+            if (el.pasteTextToggleBtn && el.pastePanel) {
+                el.pasteTextToggleBtn.addEventListener('click', () => {
+                    const isHidden = el.pastePanel.classList.toggle('hidden');
+                    if (!isHidden && el.pasteTextarea) {
+                        el.pasteTextarea.focus();
+                    }
+                });
+            }
+            if (el.cancelPasteBtn && el.pastePanel) {
+                el.cancelPasteBtn.addEventListener('click', () => {
+                    el.pastePanel.classList.add('hidden');
+                });
+            }
+            if (el.applyPasteBtn) {
+                el.applyPasteBtn.addEventListener('click', handlePasteText);
+            }
+
             // 切分模式
             el.splitModeSelect.addEventListener('change', (e) => {
                 state.splitMode = e.target.value;
@@ -1104,6 +1154,39 @@
             return `${baseTitle} (${counter})`;
         }
 
+        function loadCustomLesson(lessonTitle, paragraphs, sourceLabel = '自訂上傳') {
+            const key = getUniqueLessonKey(lessonTitle);
+            CONTENT[key] = {
+                lesson_title: lessonTitle,
+                lesson_title_long: `${lessonTitle}（${sourceLabel}）`,
+                lesson_paragraphs: paragraphs,
+                isCustom: true
+            };
+
+            stopPlayback();
+            populateLessonSelect();
+            loadLesson(key);
+            buildSegments();
+            renderText();
+            showUploadStatus(`已載入「${lessonTitle}」（共 ${paragraphs.length} 段）。`, false);
+        }
+
+        function handlePasteText() {
+            const rawText = el.pasteTextarea ? el.pasteTextarea.value : '';
+            const paragraphs = parseLessonParagraphs(rawText);
+            if (paragraphs.length === 0) {
+                showUploadStatus('請先貼上或輸入課文內容。', true);
+                return;
+            }
+
+            const title = (el.pasteTitleInput && el.pasteTitleInput.value.trim()) || '自訂貼上課文';
+            loadCustomLesson(title, paragraphs, '自訂貼上');
+
+            if (el.pasteTitleInput) el.pasteTitleInput.value = '';
+            if (el.pasteTextarea) el.pasteTextarea.value = '';
+            if (el.pastePanel) el.pastePanel.classList.add('hidden');
+        }
+
         async function handleLessonFileUpload(file) {
             const fileName = file.name || '';
             const extMatch = fileName.match(/\.(txt|docx)$/i);
@@ -1135,20 +1218,7 @@
                     return;
                 }
 
-                const key = getUniqueLessonKey(lessonTitle);
-                CONTENT[key] = {
-                    lesson_title: lessonTitle,
-                    lesson_title_long: `${lessonTitle}（自訂上傳）`,
-                    lesson_paragraphs: paragraphs,
-                    isCustom: true
-                };
-
-                stopPlayback();
-                populateLessonSelect();
-                loadLesson(key);
-                buildSegments();
-                renderText();
-                showUploadStatus(`已載入「${lessonTitle}」（共 ${paragraphs.length} 段）。`, false);
+                loadCustomLesson(lessonTitle, paragraphs, '自訂上傳');
             } catch (err) {
                 console.error('讀取檔案失敗:', err);
                 showUploadStatus('讀取檔案失敗，請確認檔案格式正確且未損毀。', true);
