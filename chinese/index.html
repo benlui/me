@@ -201,13 +201,28 @@
 
             <!-- 默書參數設定區 -->
             <div class="pt-4 border-t border-stone-100 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- 課文選擇 -->
+                <!-- 課文選擇與自訂上傳 -->
                 <div class="md:col-span-2 space-y-1.5">
                     <label for="lessonSelect"
                         class="block text-xs font-semibold text-stone-500 uppercase tracking-wider">選擇默書課文</label>
-                    <select id="lessonSelect"
-                        class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                    </select>
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <select id="lessonSelect"
+                            class="flex-1 min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        </select>
+                        <input id="fileUploadInput" type="file"
+                            accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            class="hidden">
+                        <button id="uploadLessonBtn" type="button" title="上傳 .txt 或 .docx 課文"
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                            <span>上傳課文 (.txt / .docx)</span>
+                        </button>
+                    </div>
+                    <p id="uploadStatus" class="hidden text-xs"></p>
                 </div>
 
                 <!-- 語音選擇與試聽 -->
@@ -324,6 +339,7 @@
         <p>小六中文自學默書輔助工具・使用瀏覽器內建香港粵語語音合成（Web Speech API）</p>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
     <script src="./js/content.js"></script>
 
     <script>
@@ -351,7 +367,10 @@
 
             state.selectedLessonKey = targetKey;
             const lesson = CONTENT[targetKey];
-            LESSON_TITLE = `${targetKey} ${lesson.lesson_title || ''}`.trim();
+            const titleText = lesson.lesson_title || '';
+            LESSON_TITLE = (lesson.isCustom || targetKey === titleText)
+                ? titleText
+                : `${targetKey} ${titleText}`.trim();
             LESSON_PARAGRAPHS = Array.isArray(lesson.lesson_paragraphs) ? lesson.lesson_paragraphs : [];
 
             if (el.lessonSubtitle) {
@@ -418,6 +437,9 @@
         const el = {
             lessonSubtitle: document.getElementById('lessonSubtitle'),
             lessonSelect: document.getElementById('lessonSelect'),
+            fileUploadInput: document.getElementById('fileUploadInput'),
+            uploadLessonBtn: document.getElementById('uploadLessonBtn'),
+            uploadStatus: document.getElementById('uploadStatus'),
             voiceWarning: document.getElementById('voiceWarning'),
             voiceSelect: document.getElementById('voiceSelect'),
             testVoiceBtn: document.getElementById('testVoiceBtn'),
@@ -971,6 +993,21 @@
                 });
             }
 
+            // 上傳自訂課文 (.txt / .docx)
+            if (el.uploadLessonBtn && el.fileUploadInput) {
+                el.uploadLessonBtn.addEventListener('click', () => {
+                    el.fileUploadInput.click();
+                });
+
+                el.fileUploadInput.addEventListener('change', async (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (file) {
+                        await handleLessonFileUpload(file);
+                    }
+                    el.fileUploadInput.value = '';
+                });
+            }
+
             // 切分模式
             el.splitModeSelect.addEventListener('change', (e) => {
                 state.splitMode = e.target.value;
@@ -1038,6 +1075,84 @@
                 clearCountdown();
                 if (synth) synth.cancel();
             });
+        }
+
+        function showUploadStatus(message, isError = false) {
+            if (!el.uploadStatus) return;
+            el.uploadStatus.textContent = message;
+            el.uploadStatus.className = isError
+                ? 'text-xs font-medium text-rose-600'
+                : 'text-xs font-medium text-emerald-700';
+        }
+
+        function parseLessonParagraphs(rawText) {
+            return String(rawText || '')
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n')
+                .split(/\n+/)
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+        }
+
+        function getUniqueLessonKey(baseTitle) {
+            if (typeof CONTENT === 'undefined' || !CONTENT) return baseTitle;
+            if (!CONTENT[baseTitle]) return baseTitle;
+            let counter = 2;
+            while (CONTENT[`${baseTitle} (${counter})`]) {
+                counter++;
+            }
+            return `${baseTitle} (${counter})`;
+        }
+
+        async function handleLessonFileUpload(file) {
+            const fileName = file.name || '';
+            const extMatch = fileName.match(/\.(txt|docx)$/i);
+            if (!extMatch) {
+                showUploadStatus('只支援上傳 .txt 或 .docx 檔案。', true);
+                return;
+            }
+
+            const ext = extMatch[1].toLowerCase();
+            const lessonTitle = fileName.replace(/\.(txt|docx)$/i, '').trim() || '自訂課文';
+
+            try {
+                let rawText = '';
+                if (ext === 'txt') {
+                    rawText = await file.text();
+                } else {
+                    if (typeof mammoth === 'undefined') {
+                        showUploadStatus('未能載入 DOCX 解析元件，請檢查網絡連線或改用 .txt 檔案。', true);
+                        return;
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({ arrayBuffer });
+                    rawText = result.value || '';
+                }
+
+                const paragraphs = parseLessonParagraphs(rawText);
+                if (paragraphs.length === 0) {
+                    showUploadStatus('檔案內容為空，無法建立課文段落。', true);
+                    return;
+                }
+
+                const key = getUniqueLessonKey(lessonTitle);
+                CONTENT[key] = {
+                    lesson_title: lessonTitle,
+                    lesson_title_long: `${lessonTitle}（自訂上傳）`,
+                    lesson_paragraphs: paragraphs,
+                    isCustom: true
+                };
+
+                stopPlayback();
+                populateLessonSelect();
+                loadLesson(key);
+                buildSegments();
+                renderText();
+                showUploadStatus(`已載入「${lessonTitle}」（共 ${paragraphs.length} 段）。`, false);
+            } catch (err) {
+                console.error('讀取檔案失敗:', err);
+                showUploadStatus('讀取檔案失敗，請確認檔案格式正確且未損毀。', true);
+            }
         }
 
         // 初始化應用程式
